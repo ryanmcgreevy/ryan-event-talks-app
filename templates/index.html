@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A premium dashboard to browse, search, and share the latest Google Cloud BigQuery release notes. Filter by features, issues, deprecations, and share updates on X/Twitter.">
+    <title>BigQuery Release Notes Hub</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Background glow grids for premium glassmorphism feel -->
+    <div class="glow-bg">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Dashboard Header -->
+        <header class="app-header">
+            <div class="header-main">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <i data-lucide="database"></i>
+                        <span class="logo-badge">BQ</span>
+                    </div>
+                    <div>
+                        <h1 id="app-title">BigQuery Release Notes</h1>
+                        <p class="header-subtitle">Stay updated with the latest BigQuery features, issues, and updates.</p>
+                    </div>
+                </div>
+                
+                <div class="header-actions">
+                    <!-- Status Check / Cache Age -->
+                    <div class="status-indicator" id="status-container" title="Last feed fetch timestamp">
+                        <span class="status-dot"></span>
+                        <span id="last-updated-text">Checking feed...</span>
+                    </div>
+
+                    <!-- Refresh Button -->
+                    <button id="refresh-btn" class="btn btn-primary" title="Fetch latest notes">
+                        <i data-lucide="refresh-cw" class="icon-spin-target"></i>
+                        <span>Refresh</span>
+                    </button>
+                    
+                    <!-- Dark/Light Theme Toggle -->
+                    <button id="theme-toggle" class="btn btn-icon" title="Toggle dark/light mode">
+                        <i data-lucide="sun" class="sun-icon"></i>
+                        <i data-lucide="moon" class="moon-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Layout -->
+        <div class="dashboard-content">
+            <!-- Sidebar: Controls & Stats -->
+            <aside class="dashboard-sidebar">
+                <div class="card sidebar-card">
+                    <h2 class="sidebar-heading">Filters & Controls</h2>
+                    
+                    <!-- Search Input -->
+                    <div class="search-container">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, SQL)..." autocomplete="off" />
+                        <button id="clear-search-btn" class="clear-btn" style="display: none;">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+
+                    <!-- Type Filters -->
+                    <div class="filter-section">
+                        <span class="filter-label">Categories</span>
+                        <div class="filter-pills" id="category-filters">
+                            <button class="pill active" data-type="all">All Updates</button>
+                            <button class="pill" data-type="feature"><span class="bullet bullet-feature"></span>Features</button>
+                            <button class="pill" data-type="issue"><span class="bullet bullet-issue"></span>Issues</button>
+                            <button class="pill" data-type="deprecation"><span class="bullet bullet-deprecation"></span>Deprecations</button>
+                            <button class="pill" data-type="other"><span class="bullet bullet-other"></span>Other</button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="stats-section">
+                        <span class="filter-label">Feed Stats</span>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <span class="stat-value" id="stat-total-days">0</span>
+                                <span class="stat-lbl">Active Days</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-value" id="stat-total-updates">0</span>
+                                <span class="stat-lbl">Total Notes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Tips Card -->
+                <div class="card info-card">
+                    <div class="info-header">
+                        <i data-lucide="sparkles" class="text-accent"></i>
+                        <h3>Share Updates Easily</h3>
+                    </div>
+                    <p>Found something interesting? Click the <strong>Tweet</strong> button on any release note to open the interactive composer. You can customize tags, preview the length, and publish directly to X/Twitter.</p>
+                </div>
+            </aside>
+
+            <!-- Main Stream -->
+            <main class="dashboard-main">
+                <!-- Loader State -->
+                <div id="loader" class="loader-container">
+                    <div class="spinner"></div>
+                    <p>Fetching BigQuery release notes...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state-card" style="display: none;">
+                    <i data-lucide="search-code" class="empty-icon"></i>
+                    <h3>No release notes match your filters</h3>
+                    <p>Try adjusting your search terms or selecting a different category filter.</p>
+                    <button id="reset-filters-btn" class="btn btn-secondary">Reset Filters</button>
+                </div>
+
+                <!-- Feed Container -->
+                <div id="notes-container" class="notes-timeline" style="display: none;">
+                    <!-- Dynamically populated timeline cards -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i data-lucide="twitter" class="modal-title-icon text-twitter"></i>
+                    <h2>Share on X / Twitter</h2>
+                </div>
+                <button id="close-modal-btn" class="btn-icon modal-close" title="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <p class="modal-desc">Draft your post below. We've formatted it nicely with the date, type, and source link.</p>
+                
+                <!-- Text Area for Tweet -->
+                <div class="composer-container">
+                    <textarea id="tweet-textarea" rows="6" maxlength="500" placeholder="What's happening?"></textarea>
+                    
+                    <!-- Progress / Character Count Indicator -->
+                    <div class="composer-meta">
+                        <div class="character-progress-container">
+                            <svg class="progress-ring" width="24" height="24">
+                                <circle class="progress-ring-bg" stroke="#e2e8f0" stroke-width="2.5" fill="transparent" r="9" cx="12" cy="12"/>
+                                <circle id="progress-circle" class="progress-ring-indicator" stroke="#3b82f6" stroke-width="2.5" fill="transparent" r="9" cx="12" cy="12"/>
+                            </svg>
+                            <span id="char-count">0 / 280</span>
+                        </div>
+                        <span id="char-warning-msg" class="text-error" style="display: none;">Exceeds X limit!</span>
+                    </div>
+                </div>
+
+                <!-- Quick Hashtag Toggle Pills -->
+                <div class="hashtag-toggles">
+                    <span class="toggles-label">Quick Hashtags:</span>
+                    <div class="tag-pills-container">
+                        <button class="hashtag-pill active" data-tag="#BigQuery">#BigQuery</button>
+                        <button class="hashtag-pill active" data-tag="#GoogleCloud">#GoogleCloud</button>
+                        <button class="hashtag-pill" data-tag="#GCP">#GCP</button>
+                        <button class="hashtag-pill" data-tag="#DataAnalytics">#DataAnalytics</button>
+                    </div>
+                </div>
+
+                <!-- Live Preview of Post -->
+                <div class="tweet-preview-card">
+                    <div class="preview-header">
+                        <div class="avatar-placeholder">BQ</div>
+                        <div>
+                            <span class="preview-name">Antigravity Reader</span>
+                            <span class="preview-handle">@BigQueryNotes</span>
+                        </div>
+                    </div>
+                    <div class="preview-body" id="tweet-preview-text">
+                        <!-- Filled by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="copy-tweet-btn" class="btn btn-secondary btn-icon-text">
+                    <i data-lucide="clipboard" id="copy-icon"></i>
+                    <span>Copy Post</span>
+                </button>
+                <button id="post-tweet-btn" class="btn btn-twitter btn-icon-text">
+                    <i data-lucide="send"></i>
+                    <span>Post to X</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
